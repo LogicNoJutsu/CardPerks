@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CardPerks</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root {
+  --navy:#0f1e35;--teal:#0d9488;--teal-lt:#14b8a6;--gold:#f59e0b;
+  --danger:#ef4444;--success:#22c55e;--warn:#f97316;
+  --bg:#f4f6fb;--surface:#ffffff;--surface2:#f0f4f8;--border:#e2e8f0;
+  --text:#0f172a;--text-2:#475569;--text-3:#94a3b8;
+  --radius:14px;--radius-sm:8px;
+  --shadow:0 2px 12px rgba(15,30,53,.08);--shadow-md:0 6px 24px rgba(15,30,53,.13);
+  --nav-h:64px;--top-h:64px;font-size:16px;
+}
+[data-theme="dark"]{
+  --bg:#0a1122;--surface:#111c32;--surface2:#162038;--border:#1e3050;
+  --text:#e8f0fe;--text-2:#94a3b8;--text-3:#475569;
+  --shadow:0 2px 12px rgba(0,0,0,.4);--shadow-md:0 6px 24px rgba(0,0,0,.5);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{height:100%}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100%;padding-bottom:calc(var(--nav-h)+8px);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer;font-family:inherit;border:none}
+input,select,textarea{font-family:inherit;font-size:1rem}
+
+/* topbar */
+.topbar{position:sticky;top:0;z-index:100;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:var(--top-h);box-shadow:var(--shadow-md)}
+.topbar-logo{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.25rem;letter-spacing:-.3px;display:flex;align-items:center;gap:8px}
+.topbar-logo span{color:var(--teal-lt)}
+.topbar-row{background:var(--navy);padding:0 16px 12px;display:flex;gap:8px}
+.topbar-row .search-wrap input{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.18);color:#fff}
+.topbar-row .search-wrap input::placeholder{color:rgba(255,255,255,.5)}
+.topbar-row .search-wrap input:focus{background:rgba(255,255,255,.18);border-color:var(--teal-lt)}
+.topbar-row .search-icon{color:rgba(255,255,255,.5)}
+
+/* bottom nav */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:200;background:var(--surface);border-top:1px solid var(--border);display:flex;height:var(--nav-h);box-shadow:0 -4px 20px rgba(15,30,53,.08)}
+.bottom-nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:.7rem;font-weight:500;color:var(--text-3);transition:color .15s;padding:6px 4px;cursor:pointer}
+.bottom-nav a .nav-icon{font-size:1.3rem;line-height:1}
+.bottom-nav a.active,.bottom-nav a:hover{color:var(--teal)}
+
+/* page views */
+.view{display:none}
+.view.active{display:block}
+.page{padding:16px;max-width:600px;margin:0 auto}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:var(--radius-sm);font-size:.9rem;font-weight:600;transition:opacity .15s,transform .1s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--teal);color:#fff}
+.btn-primary:hover{opacity:.9}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text)}
+.btn-outline:hover{border-color:var(--teal);color:var(--teal)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-sm{padding:6px 12px;font-size:.8rem;border-radius:6px}
+
+/* tiles */
+.tile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:12px}
+.tile{background:var(--surface);border-radius:var(--radius);padding:14px;cursor:pointer;border:1.5px solid var(--border);box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s,border-color .15s;position:relative;overflow:hidden}
+.tile:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);border-color:var(--teal)}
+.tile-merchant{font-weight:700;font-size:1rem;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-sub{font-size:.78rem;color:var(--text-2);margin-bottom:8px}
+.tile-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.72rem;font-weight:600;background:#e0fdf4;color:#0d9488;margin-bottom:6px}
+[data-theme="dark"] .tile-badge{background:#0f3d36;color:var(--teal-lt)}
+.tile-expiry{font-size:.72rem;color:var(--text-3)}
+.tile-expiry.urgent{color:var(--danger);font-weight:600}
+.tile-expiry.soon{color:var(--warn);font-weight:600}
+.tile-accent{position:absolute;top:0;left:0;width:4px;height:100%;background:var(--teal);border-radius:4px 0 0 4px}
+.tile-accent.urgent{background:var(--danger)}
+.tile-accent.soon{background:var(--warn)}
+
+/* section label */
+.section-label{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin:20px 0 8px}
+
+/* chips */
+.chip-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:12px 0;scrollbar-width:none}
+.chip-row::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;padding:6px 14px;border-radius:20px;font-size:.8rem;font-weight:600;background:var(--surface);border:1.5px solid var(--border);color:var(--text-2);cursor:pointer;transition:all .15s;white-space:nowrap}
+.chip.active,.chip:hover{background:var(--teal);border-color:var(--teal);color:#fff}
+
+/* search */
+.search-wrap{position:relative;flex:1}
+.search-wrap input{width:100%;padding:9px 14px 9px 38px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--surface);color:var(--text);font-size:.9rem;outline:none;transition:border-color .15s}
+.search-wrap input:focus{border-color:var(--teal)}
+.search-wrap .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-3);font-size:1rem;pointer-events:none}
+
+/* modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,30,53,.55);z-index:500;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}
+.modal-overlay.hidden{display:none}
+.modal{background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;width:100%;max-width:600px;max-height:88vh;overflow-y:auto;padding:20px;position:relative;animation:slideUp .22s ease}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-close{position:absolute;top:16px;right:16px;background:var(--surface2);border:none;width:32px;height:32px;border-radius:50%;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-2)}
+.modal-title{font-family:'Space Grotesk',sans-serif;font-size:1.2rem;font-weight:700;margin-bottom:16px;padding-right:36px}
+
+/* forms */
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:.82rem;font-weight:600;color:var(--text-2);margin-bottom:5px}
+.form-label .optional{font-weight:400;color:var(--text-3);margin-left:4px}
+.form-input,.form-select,.form-textarea{width:100%;padding:10px 12px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--bg);color:var(--text);font-size:.9rem;outline:none;transition:border-color .15s}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--teal);background:var(--surface)}
+.form-textarea{resize:vertical;min-height:72px}
+.form-hint{font-size:.75rem;color:var(--text-3);margin-top:4px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* card row */
+.card-row{background:var(--surface);border-radius:var(--radius);border:1.5px solid var(--border);padding:14px 16px;display:flex;align-items:center;gap:12px;margin-bottom:10px;box-shadow:var(--shadow)}
+.card-bank-logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--navy),var(--teal));display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:.85rem;flex-shrink:0}
+.card-info{flex:1;min-width:0}
+.card-name{font-weight:700;font-size:.95rem}
+.card-meta{font-size:.78rem;color:var(--text-2);margin-top:2px}
+.card-holder{font-size:.75rem;color:var(--teal);font-weight:600;margin-top:2px}
+.card-delete{color:var(--text-3);font-size:1.1rem;padding:6px;border-radius:6px;background:none;border:none;cursor:pointer}
+.card-delete:hover{color:var(--danger);background:#fef2f2}
+
+/* savings */
+.stat-card{background:var(--surface);border-radius:var(--radius);padding:16px;border:1.5px solid var(--border);box-shadow:var(--shadow);text-align:center}
+.stat-amount{font-family:'Space Grotesk',sans-serif;font-size:1.8rem;font-weight:700;color:var(--teal)}
+.stat-label{font-size:.8rem;color:var(--text-2);margin-top:2px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.roi-row{background:var(--surface);border-radius:var(--radius);border:1.5px solid var(--border);padding:14px;display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.roi-info{flex:1}
+.roi-name{font-weight:700;font-size:.95rem}
+.roi-meta{font-size:.78rem;color:var(--text-2);margin-top:3px}
+.redeem-row{padding:12px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.redeem-row:last-child{border-bottom:none}
+.redeem-dot{width:8px;height:8px;border-radius:50%;background:var(--teal);flex-shrink:0}
+.redeem-info{flex:1}
+.redeem-merchant{font-weight:600;font-size:.9rem}
+.redeem-card{font-size:.75rem;color:var(--text-2)}
+.redeem-amount{font-weight:700;color:var(--success);font-size:.95rem}
+
+/* bar chart */
+.bar-chart-wrap{background:var(--surface);border-radius:var(--radius);border:1.5px solid var(--border);padding:16px;margin-bottom:20px;box-shadow:var(--shadow)}
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:100px;margin-top:12px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bar{width:100%;border-radius:4px 4px 0 0;background:var(--teal);transition:opacity .2s;min-height:4px}
+.bar:hover{opacity:.8}
+.bar-label{font-size:.6rem;color:var(--text-3);white-space:nowrap}
+
+/* offer detail */
+.offer-detail-item{border-bottom:1px solid var(--border);padding:14px 0}
+.offer-detail-item:last-child{border-bottom:none}
+.offer-best-badge{display:inline-flex;align-items:center;gap:4px;background:#fffbeb;color:var(--gold);border:1px solid #fde68a;padding:2px 8px;border-radius:20px;font-size:.72rem;font-weight:700;margin-bottom:4px}
+[data-theme="dark"] .offer-best-badge{background:#2d2200;border-color:#78350f}
+.offer-title-text{font-weight:700;font-size:1rem}
+.offer-meta{font-size:.8rem;color:var(--text-2);margin-top:4px}
+.offer-code{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border-radius:6px;padding:4px 10px;font-size:.82rem;font-weight:600;margin-top:6px;cursor:pointer}
+.offer-detail-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.offer-terms{font-size:.78rem;color:var(--text-3);margin-top:8px;line-height:1.5}
+
+/* checkout */
+.checkout-result{background:var(--surface);border-radius:var(--radius);border:1.5px solid var(--border);padding:16px;margin-top:16px;box-shadow:var(--shadow)}
+.checkout-best-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--teal);margin-bottom:6px}
+.checkout-card-name{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.1rem;margin-bottom:4px}
+.checkout-others{margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.checkout-other-row{display:flex;justify-content:space-between;font-size:.82rem;color:var(--text-2);padding:3px 0}
+
+/* settings */
+.setting-group{background:var(--surface);border-radius:var(--radius);border:1.5px solid var(--border);padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.setting-group-title{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:14px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)}
+.setting-row:last-child{border-bottom:none;padding-bottom:0}
+.setting-row-label{font-size:.9rem;font-weight:500}
+.setting-row-control{display:flex;align-items:center;gap:8px}
+.sync-status{font-size:.8rem;margin-top:8px;color:var(--text-2)}
+.sync-status .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
+.sync-status.ok .dot{background:var(--success)}
+.sync-status.off .dot{background:var(--text-3)}
+
+/* toggle */
+.toggle{position:relative;display:inline-block;width:44px;height:24px}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--border);border-radius:24px;cursor:pointer;transition:background .2s}
+.toggle-slider::before{content:'';position:absolute;width:18px;height:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:transform .2s}
+.toggle input:checked+.toggle-slider{background:var(--teal)}
+.toggle input:checked+.toggle-slider::before{transform:translateX(20px)}
+
+/* empty state */
+.empty-state{text-align:center;padding:40px 20px;color:var(--text-3)}
+.empty-state .empty-icon{font-size:3rem;margin-bottom:12px}
+.empty-state h3{font-size:1rem;color:var(--text-2);margin-bottom:6px}
+.empty-state p{font-size:.85rem;line-height:1.5}
+
+/* toast */
+#toast{position:fixed;bottom:calc(var(--nav-h)+12px);left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:24px;font-size:.85rem;font-weight:500;box-shadow:var(--shadow-md);z-index:1000;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap}
+#toast.show{opacity:1}
+
+/* mode pills */
+.mode-pills{display:flex;gap:8px;margin-bottom:16px}
+.mode-pill{flex:1;padding:8px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--bg);color:var(--text-2);font-size:.85rem;font-weight:600;text-align:center;cursor:pointer;transition:all .15s}
+.mode-pill.active{background:var(--teal);border-color:var(--teal);color:#fff}
+
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+.hidden{display:none!important}
+@media(min-width:480px){.tile-grid{grid-template-columns:repeat(auto-fill,minmax(175px,1fr))}}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     TOP BAR (shared, content swapped per view)
+════════════════════════════════════════════════════════ -->
+<div class="topbar" id="topbar">
+  <div class="topbar-logo">💳 Card<span>Perks</span></div>
+  <div id="topbar-action"></div>
+</div>
+<div class="topbar-row hidden" id="topbar-search-row">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Search merchant or offer…" oninput="renderOffers()">
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     VIEW: OFFERS
+════════════════════════════════════════════════════════ -->
+<div class="view active" id="view-offers">
+  <div class="page" style="padding-top:0;padding-bottom:8px">
+    <div class="chip-row" id="chipRow">
+      <div class="chip active" data-cat="all">All</div>
+      <div class="chip" data-cat="expiring">⏰ Expiring Soon</div>
+      <div class="chip" data-cat="new">🆕 New</div>
+      <div class="chip" data-cat="Food">Food</div>
+      <div class="chip" data-cat="Travel">Travel</div>
+      <div class="chip" data-cat="Shopping">Shopping</div>
+      <div class="chip" data-cat="Entertainment">Entertainment</div>
+      <div class="chip" data-cat="Fuel">Fuel</div>
+      <div class="chip" data-cat="Grocery">Grocery</div>
+      <div class="chip" data-cat="Health">Health</div>
+    </div>
+    <div id="expiringSection" class="hidden">
+      <div class="section-label">⚠️ Expiring Soon</div>
+      <div class="tile-grid" id="expiringGrid"></div>
+    </div>
+    <div class="section-label" id="mainLabel">All Offers</div>
+    <div class="tile-grid" id="mainGrid"></div>
+    <div id="emptyOffers" class="empty-state hidden">
+      <div class="empty-icon">🎁</div>
+      <h3>No offers here yet</h3>
+      <p>Tap "+ Add Offer" to add your first offer.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     VIEW: CARDS
+════════════════════════════════════════════════════════ -->
+<div class="view hidden" id="view-cards">
+  <div class="page">
+    <div class="section-label" style="margin-top:8px">My Cards</div>
+    <div id="cardList"></div>
+    <div id="emptyCards" class="empty-state hidden">
+      <div class="empty-icon">💳</div>
+      <h3>No cards added yet</h3>
+      <p>Add your credit cards to start tracking offers.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     VIEW: CHECKOUT
+════════════════════════════════════════════════════════ -->
+<div class="view hidden" id="view-checkout">
+  <div class="page">
+    <div style="margin:12px 0 20px">
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:1.4rem;font-weight:700;margin-bottom:4px">Smart Checkout</div>
+      <div style="font-size:.88rem;color:var(--text-2)">Which card gives you the best deal right now?</div>
+    </div>
+    <div class="search-wrap" style="margin-bottom:16px">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="checkoutSearch" class="form-input" style="padding-left:38px" placeholder="Where are you shopping? e.g. Zomato…" oninput="runCheckout()">
+    </div>
+    <div id="checkoutResult"></div>
+    <div style="margin-top:28px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div class="section-label" style="margin:0">📌 Merchant Watchlist</div>
+        <button class="btn btn-outline btn-sm" onclick="openWatchModal()">+ Add</button>
+      </div>
+      <div id="watchlistEl"></div>
+      <div id="emptyWatch" class="empty-state hidden" style="padding:20px 0">
+        <div class="empty-icon">📌</div>
+        <h3>No merchants saved</h3>
+        <p>Save merchants for quick checkout lookups.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     VIEW: SAVINGS
+════════════════════════════════════════════════════════ -->
+<div class="view hidden" id="view-savings">
+  <div class="page">
+    <div style="font-family:'Space Grotesk',sans-serif;font-size:1.4rem;font-weight:700;margin:12px 0 16px">Savings Dashboard</div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-amount" id="statMonth">₹0</div><div class="stat-label">This Month</div></div>
+      <div class="stat-card"><div class="stat-amount" id="statYear">₹0</div><div class="stat-label">This Year</div></div>
+    </div>
+    <div class="bar-chart-wrap">
+      <div style="font-size:.82rem;font-weight:600;color:var(--text-2)">Monthly Savings</div>
+      <div class="bar-chart" id="barChart"></div>
+    </div>
+    <div class="section-label">Card ROI</div>
+    <div id="roiList"></div>
+    <div id="emptyRoi" class="empty-state hidden" style="padding:16px 0">
+      <div class="empty-icon">💳</div><h3>No cards yet</h3><p>Add cards to see ROI.</p>
+    </div>
+    <div class="section-label">Recent Redemptions</div>
+    <div style="background:var(--surface);border-radius:var(--radius);border:1.5px solid var(--border);padding:0 14px;box-shadow:var(--shadow)">
+      <div id="redeemList"></div>
+      <div id="emptyRedeem" class="empty-state hidden" style="padding:20px 0">
+        <div class="empty-icon">📊</div><h3>No redemptions yet</h3><p>Mark offers as used to track savings.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     VIEW: SETTINGS
+════════════════════════════════════════════════════════ -->
+<div class="view hidden" id="view-settings">
+  <div class="page">
+    <div style="font-family:'Space Grotesk',sans-serif;font-size:1.4rem;font-weight:700;margin:12px 0 16px">Settings</div>
+    <div class="setting-group">
+      <div class="setting-group-title">Appearance</div>
+      <div class="setting-row">
+        <span class="setting-row-label">Dark Mode</span>
+        <label class="toggle"><input type="checkbox" id="darkToggle" onchange="toggleTheme()"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <span class="setting-row-label">Currency</span>
+        <div class="setting-row-control">
+          <select class="form-select" id="currencySelect" style="width:auto;padding:6px 10px" onchange="savePref()">
+            <option value="INR">₹ INR</option><option value="USD">$ USD</option>
+            <option value="EUR">€ EUR</option><option value="GBP">£ GBP</option>
+            <option value="AED">د.إ AED</option><option value="SGD">S$ SGD</option>
+          </select>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-row-label">Expiry Warning</span>
+        <div class="setting-row-control">
+          <input type="number" id="expiryDays" class="form-input" style="width:60px;text-align:center" min="1" max="30" onchange="savePref()">
+          <span style="font-size:.85rem;color:var(--text-2)">days before</span>
+        </div>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-group-title">GitHub Sync</div>
+      <div style="font-size:.82rem;color:var(--text-2);margin-bottom:12px;line-height:1.5">Sync across all your devices using a private GitHub Gist. Data stays in your GitHub account only.</div>
+      <div id="syncStatus" class="sync-status off"><span class="dot"></span><span id="syncStatusText">Not connected</span></div>
+      <div style="margin-top:12px">
+        <div class="form-group">
+          <label class="form-label">GitHub Personal Access Token</label>
+          <input type="password" class="form-input" id="githubToken" placeholder="ghp_…">
+          <div class="form-hint">Create at github.com → Settings → Developer settings → Personal access tokens. Only needs the <strong>gist</strong> scope.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="connectBtn" onclick="connectGH()">Connect</button>
+          <button class="btn btn-outline hidden" id="disconnectBtn" onclick="disconnectGH()">Disconnect</button>
+          <button class="btn btn-outline hidden" id="syncNowBtn" onclick="syncNow()">Sync Now</button>
+        </div>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-group-title">Data Management</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button class="btn btn-outline" onclick="exportData()">📥 Export Backup (JSON)</button>
+        <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">📤 Import Backup</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="doImport(this)">
+        <button class="btn btn-danger" onclick="doClear()">🗑 Clear All Data</button>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-group-title">About</div>
+      <div style="font-size:.85rem;color:var(--text-2);line-height:1.6"><strong>CardPerks v2.0</strong><br>Personal credit card offers tracker.<br>Data stays on your device or your private GitHub Gist.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     BOTTOM NAV
+════════════════════════════════════════════════════════ -->
+<nav class="bottom-nav">
+  <a onclick="switchView('offers')" id="nav-offers" class="active"><span class="nav-icon">🎁</span>Offers</a>
+  <a onclick="switchView('cards')" id="nav-cards"><span class="nav-icon">💳</span>Cards</a>
+  <a onclick="switchView('checkout')" id="nav-checkout"><span class="nav-icon">🛒</span>Checkout</a>
+  <a onclick="switchView('savings')" id="nav-savings"><span class="nav-icon">📊</span>Savings</a>
+  <a onclick="switchView('settings')" id="nav-settings"><span class="nav-icon">⚙️</span>Settings</a>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════
+     MODALS
+════════════════════════════════════════════════════════ -->
+
+<!-- Offer Detail -->
+<div class="modal-overlay hidden" id="detailOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('detailOverlay')">✕</button>
+    <div class="modal-title" id="detailMerchant"></div>
+    <div id="detailItems"></div>
+  </div>
+</div>
+
+<!-- Add Offer -->
+<div class="modal-overlay hidden" id="addOfferOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('addOfferOverlay')">✕</button>
+    <div class="modal-title">Add New Offer</div>
+    <div class="form-group"><label class="form-label">Merchant / Store Name</label><input type="text" class="form-input" id="ofMerchant" placeholder="e.g. Zomato, Amazon…"></div>
+    <div class="form-group"><label class="form-label">Category</label>
+      <select class="form-select" id="ofCategory"><option value="">— Select —</option>
+      <option>Food</option><option>Travel</option><option>Shopping</option><option>Entertainment</option><option>Fuel</option><option>Grocery</option><option>Health</option><option>Utilities</option><option>Other</option></select></div>
+    <div class="form-group"><label class="form-label">Link to Card</label><select class="form-select" id="ofCard"><option value="">— Select your card —</option></select></div>
+    <div class="form-group"><label class="form-label">Offer Headline</label><input type="text" class="form-input" id="ofTitle" placeholder="e.g. 20% off up to ₹150"></div>
+    <div class="form-group"><label class="form-label">Full Offer Details <span class="optional">(optional)</span></label><textarea class="form-textarea" id="ofDetails" placeholder="Paste full offer terms here…"></textarea></div>
+    <div class="form-group"><label class="form-label">Promo Code <span class="optional">(optional)</span></label><input type="text" class="form-input" id="ofCode" placeholder="e.g. HDFC20"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Min. Spend <span class="optional">(optional)</span></label><input type="number" class="form-input" id="ofMinSpend" placeholder="e.g. 299"></div>
+      <div class="form-group"><label class="form-label">Max Discount <span class="optional">(optional)</span></label><input type="number" class="form-input" id="ofMaxDiscount" placeholder="e.g. 150"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Valid From <span class="optional">(optional)</span></label><input type="date" class="form-input" id="ofFrom"></div>
+      <div class="form-group"><label class="form-label">Valid Until <span class="optional">(optional)</span></label><input type="date" class="form-input" id="ofUntil"></div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px" onclick="saveOffer()">Save Offer</button>
+  </div>
+</div>
+
+<!-- Add Card -->
+<div class="modal-overlay hidden" id="addCardOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('addCardOverlay')">✕</button>
+    <div class="modal-title">Add a Card</div>
+    <div class="mode-pills">
+      <div class="mode-pill active" id="pillSelect" onclick="setCardMode('select')">Choose from list</div>
+      <div class="mode-pill" id="pillManual" onclick="setCardMode('manual')">Enter manually</div>
+    </div>
+    <div id="modeSelect">
+      <div class="form-group">
+        <label class="form-label">Search & Select Card</label>
+        <input type="text" class="form-input" id="cardSearchInput" placeholder="e.g. HDFC Regalia…" oninput="filterKnownCards()">
+        <div id="knownCardList" style="max-height:200px;overflow-y:auto;border:1.5px solid var(--border);border-radius:var(--radius-sm);margin-top:6px"></div>
+      </div>
+    </div>
+    <div id="modeManual" style="display:none">
+      <div class="form-group"><label class="form-label">Bank Name</label><input type="text" class="form-input" id="manBank" placeholder="e.g. HDFC, Axis…"></div>
+      <div class="form-group"><label class="form-label">Card Name</label><input type="text" class="form-input" id="manCardName" placeholder="e.g. Regalia Gold"></div>
+      <div class="form-group"><label class="form-label">Card Network</label>
+        <select class="form-select" id="manNetwork"><option>Visa</option><option>Mastercard</option><option>Amex</option><option>Diners</option><option>RuPay</option></select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Last 4 Digits <span class="optional">(optional)</span></label><input type="text" class="form-input" id="cardLast4" placeholder="e.g. 4321" maxlength="4" inputmode="numeric"></div>
+    <div class="form-group"><label class="form-label">Annual Fee <span class="optional">(optional)</span></label><input type="number" class="form-input" id="cardFee" placeholder="e.g. 2500"></div>
+    <div class="form-group">
+      <label class="form-label">Name on Card <span class="optional">(optional)</span></label>
+      <input type="text" class="form-input" id="cardHolder" placeholder="e.g. Venky, Anchita…">
+      <div class="form-hint">Helps you know whose card this is when multiple people use the app.</div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px" onclick="saveCard()">Save Card</button>
+  </div>
+</div>
+
+<!-- Mark as Used -->
+<div class="modal-overlay hidden" id="usedOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('usedOverlay')">✕</button>
+    <div class="modal-title">Mark as Used</div>
+    <p style="font-size:.9rem;color:var(--text-2);margin-bottom:16px">How much did you save with this offer?</p>
+    <div class="form-group">
+      <label class="form-label">Amount Saved <span class="optional">(optional)</span></label>
+      <input type="number" class="form-input" id="usedAmount" placeholder="e.g. 120">
+      <div class="form-hint">Leave blank if you didn't track the exact amount.</div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="confirmUsed()">Confirm</button>
+  </div>
+</div>
+
+<!-- Watchlist -->
+<div class="modal-overlay hidden" id="watchModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('watchModal')">✕</button>
+    <div class="modal-title">Add to Watchlist</div>
+    <div class="form-group"><label class="form-label">Merchant Name</label><input type="text" class="form-input" id="watchInput" placeholder="e.g. Amazon, Swiggy…"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="saveWatch()">Save</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════════════════════════════
+     ALL JAVASCRIPT
+════════════════════════════════════════════════════════ -->
+<script>
+// ── Storage helpers ──────────────────────────────────────────
+function getData(key, fallback) {
+  try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : (fallback !== undefined ? fallback : []); }
+  catch { return fallback !== undefined ? fallback : []; }
+}
+function saveData(key, value) { localStorage.setItem(key, JSON.stringify(value)); scheduleSyncToGist(); }
+function getSettings() {
+  return getData('cp_settings', { theme:'light', currency:'INR', expiry_warning_days:7, github_token:'', gist_id:'', last_synced:null });
+}
+function saveSettings(obj) { localStorage.setItem('cp_settings', JSON.stringify(obj)); }
+function currencySymbol() { return {INR:'₹',USD:'$',EUR:'€',GBP:'£',AED:'د.إ',SGD:'S$'}[getSettings().currency] || '₹'; }
+function genId(p) { return p + '_' + Date.now() + '_' + Math.random().toString(36).slice(2,7); }
+function today() { return new Date().toISOString().slice(0,10); }
+
+// ── Data ops ─────────────────────────────────────────────────
+function getCards()       { return getData('cp_cards'); }
+function getOffers()      { return getData('cp_offers'); }
+function getRedemptions() { return getData('cp_redemptions'); }
+function getWatchlist()   { return getData('cp_watchlist'); }
+function addCard(c)       { const d=getCards(); d.push(c); saveData('cp_cards',d); }
+function deleteCard(id)   { saveData('cp_cards',getCards().filter(c=>c.id!==id)); saveData('cp_offers',getOffers().filter(o=>o.card_id!==id)); }
+function addOffer(o)      { const d=getOffers(); d.push(o); saveData('cp_offers',d); }
+function deleteOffer(id)  { saveData('cp_offers',getOffers().filter(o=>o.id!==id)); }
+function updateOffer(id,ch){ saveData('cp_offers',getOffers().map(o=>o.id===id?{...o,...ch}:o)); }
+function addRedemption(r) { const d=getRedemptions(); d.push(r); saveData('cp_redemptions',d); }
+function addToWatchlist(m){ const w=getWatchlist(); if(!w.find(x=>x.merchant_name.toLowerCase()===m.toLowerCase())){ w.push({id:genId('watch'),merchant_name:m,added_at:today()}); saveData('cp_watchlist',w); } }
+function removeFromWatchlist(id){ saveData('cp_watchlist',getWatchlist().filter(w=>w.id!==id)); }
+
+// ── Offer logic ──────────────────────────────────────────────
+function getActiveOffers(){ const t=today(); return getOffers().filter(o=>o.is_active&&(!o.valid_until||o.valid_until>=t)); }
+function getExpiringOffers(days){ const t=new Date(); return getActiveOffers().filter(o=>{ if(!o.valid_until)return false; const d=(new Date(o.valid_until)-t)/86400000; return d>=0&&d<=days; }); }
+function getNewOffers(days){ const c=new Date(Date.now()-days*86400000).toISOString().slice(0,10); return getActiveOffers().filter(o=>o.added_at>=c); }
+function daysLeft(ds){ if(!ds)return null; return Math.ceil((new Date(ds)-new Date())/86400000); }
+function filterOffers(cat){ if(!cat||cat==='all')return getActiveOffers(); if(cat==='expiring')return getExpiringOffers(getSettings().expiry_warning_days||7); if(cat==='new')return getNewOffers(3); return getActiveOffers().filter(o=>o.category===cat); }
+function searchOffers(q){ const l=q.toLowerCase(); return getActiveOffers().filter(o=>o.merchant_name.toLowerCase().includes(l)||(o.offer_title||'').toLowerCase().includes(l)); }
+function getBestCard(mn){ const l=mn.toLowerCase(); const r=getActiveOffers().filter(o=>o.merchant_name.toLowerCase()===l); if(!r.length)return null; return r.sort((a,b)=>(b.max_discount||0)-(a.max_discount||0))[0]; }
+function groupOffersByMerchant(offers){ const map={}; offers.forEach(o=>{ const k=o.merchant_name.toLowerCase(); if(!map[k])map[k]={merchant_name:o.merchant_name,offers:[]}; map[k].offers.push(o); }); return Object.values(map); }
+function markOfferUsed(id,saved){ const o=getOffers().find(x=>x.id===id); if(!o)return; addRedemption({id:genId('redeem'),offer_id:id,card_id:o.card_id,merchant_name:o.merchant_name,redeemed_at:today(),amount_saved:saved||0}); updateOffer(id,{is_active:false}); }
+function getTotalSavings(period){ const n=new Date(); return getRedemptions().filter(r=>{ const d=new Date(r.redeemed_at); if(period==='month')return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear(); if(period==='year')return d.getFullYear()===n.getFullYear(); return true; }).reduce((s,r)=>s+(r.amount_saved||0),0); }
+function getSavingsByMonth(){ const map={}; getRedemptions().forEach(r=>{ const k=r.redeemed_at.slice(0,7); map[k]=(map[k]||0)+(r.amount_saved||0); }); return map; }
+
+// ── Export / Import / Clear ──────────────────────────────────
+function exportData(){ const d={cp_cards:getCards(),cp_offers:getOffers(),cp_redemptions:getRedemptions(),cp_watchlist:getWatchlist(),cp_settings:getSettings(),exported_at:new Date().toISOString()}; const b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}); const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download='cardperks-backup-'+today()+'.json'; a.click(); URL.revokeObjectURL(u); }
+function doImport(input){ const file=input.files[0]; if(!file)return; const reader=new FileReader(); reader.onload=e=>{ try{ const d=JSON.parse(e.target.result); if(d.cp_cards)localStorage.setItem('cp_cards',JSON.stringify(d.cp_cards)); if(d.cp_offers)localStorage.setItem('cp_offers',JSON.stringify(d.cp_offers)); if(d.cp_redemptions)localStorage.setItem('cp_redemptions',JSON.stringify(d.cp_redemptions)); if(d.cp_watchlist)localStorage.setItem('cp_watchlist',JSON.stringify(d.cp_watchlist)); if(d.cp_settings)localStorage.setItem('cp_settings',JSON.stringify(d.cp_settings)); showToast('✅ Backup imported!'); loadSettingsUI(); }catch(e){showToast('❌ Import failed — invalid file.');} }; reader.readAsText(file); input.value=''; }
+function doClear(){ if(!confirm('Delete ALL cards, offers, and history?'))return; if(!confirm('Last chance — clear everything?'))return; ['cp_cards','cp_offers','cp_redemptions','cp_watchlist'].forEach(k=>localStorage.removeItem(k)); showToast('All data cleared.'); }
+
+// ── GitHub Gist Sync ─────────────────────────────────────────
+let syncTimer=null;
+function scheduleSyncToGist(){ clearTimeout(syncTimer); syncTimer=setTimeout(syncToGist,2000); }
+function bundleData(){ return {cp_cards:getCards(),cp_offers:getOffers(),cp_redemptions:getRedemptions(),cp_watchlist:getWatchlist()}; }
+async function connectGitHub(token){ const s=getSettings(); try{ const me=await fetch('https://api.github.com/user',{headers:{Authorization:`token ${token}`}}); if(!me.ok)throw new Error('Invalid token'); let page=1,foundGist=null; while(!foundGist){ const res=await fetch(`https://api.github.com/gists?per_page=100&page=${page}`,{headers:{Authorization:`token ${token}`}}); const gists=await res.json(); if(!gists.length)break; foundGist=gists.find(g=>g.description==='CardPerks Data'); if(gists.length<100)break; page++; } if(foundGist){ s.gist_id=foundGist.id; s.github_token=token; saveSettings(s); await syncFromGist(); }else{ const res=await fetch('https://api.github.com/gists',{method:'POST',headers:{Authorization:`token ${token}`,'Content-Type':'application/json'},body:JSON.stringify({description:'CardPerks Data',public:false,files:{'cardperks-data.json':{content:JSON.stringify(bundleData())}}})}); const gist=await res.json(); s.gist_id=gist.id; s.github_token=token; saveSettings(s); } return{success:true}; }catch(err){return{success:false,error:err.message};} }
+async function syncToGist(){ const s=getSettings(); if(!s.github_token||!s.gist_id)return; try{ await fetch(`https://api.github.com/gists/${s.gist_id}`,{method:'PATCH',headers:{Authorization:`token ${s.github_token}`,'Content-Type':'application/json'},body:JSON.stringify({files:{'cardperks-data.json':{content:JSON.stringify(bundleData())}}})}); s.last_synced=new Date().toISOString(); saveSettings(s); }catch(e){} }
+async function syncFromGist(){ const s=getSettings(); if(!s.github_token||!s.gist_id)return; try{ const res=await fetch(`https://api.github.com/gists/${s.gist_id}`,{headers:{Authorization:`token ${s.github_token}`}}); const gist=await res.json(); const content=gist.files['cardperks-data.json']?.content; if(!content)return; const remote=JSON.parse(content); const local=bundleData(); const merged={cp_cards:mergeArrays(local.cp_cards,remote.cp_cards||[]),cp_offers:mergeArrays(local.cp_offers,remote.cp_offers||[]),cp_redemptions:mergeArrays(local.cp_redemptions,remote.cp_redemptions||[]),cp_watchlist:mergeArrays(local.cp_watchlist,remote.cp_watchlist||[])}; Object.entries(merged).forEach(([k,v])=>localStorage.setItem(k,JSON.stringify(v))); s.last_synced=new Date().toISOString(); saveSettings(s); }catch(e){} }
+function mergeArrays(local,remote){ const map={}; [...local,...remote].forEach(item=>{ const ex=map[item.id]; if(!ex||(item.added_at||'')>(ex.added_at||''))map[item.id]=item; }); return Object.values(map); }
+function formatLastSynced(iso){ if(!iso)return'Never'; const diff=Math.round((Date.now()-new Date(iso))/60000); if(diff<1)return'just now'; if(diff<60)return diff+' min ago'; if(diff<1440)return Math.round(diff/60)+' hr ago'; return new Date(iso).toLocaleDateString(); }
+
+// ── Theme ────────────────────────────────────────────────────
+function applyTheme(){ document.documentElement.setAttribute('data-theme',getSettings().theme||'light'); }
+function toggleTheme(){ const s=getSettings(); s.theme=document.getElementById('darkToggle').checked?'dark':'light'; saveSettings(s); applyTheme(); }
+
+// ── Toast ─────────────────────────────────────────────────────
+function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
+
+// ── Modal helpers ─────────────────────────────────────────────
+function closeModal(id){ document.getElementById(id).classList.add('hidden'); }
+document.querySelectorAll('.modal-overlay').forEach(o=>{ o.addEventListener('click',e=>{ if(e.target===o)o.classList.add('hidden'); }); });
+
+// ── Navigation ────────────────────────────────────────────────
+let currentView = 'offers';
+function switchView(view) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('hidden');
+  document.getElementById('view-'+view).classList.remove('hidden');
+  document.getElementById('view-'+view).classList.add('active');
+  document.querySelectorAll('.bottom-nav a').forEach(a=>a.classList.remove('active'));
+  document.getElementById('nav-'+view).classList.add('active');
+  // topbar action button
+  const actionEl = document.getElementById('topbar-action');
+  const searchRow = document.getElementById('topbar-search-row');
+  actionEl.innerHTML = '';
+  searchRow.classList.add('hidden');
+  if(view==='offers'){
+    actionEl.innerHTML='<button class="btn btn-primary btn-sm" onclick="openAddOffer()">+ Add Offer</button>';
+    searchRow.classList.remove('hidden');
+  } else if(view==='cards'){
+    actionEl.innerHTML='<button class="btn btn-primary btn-sm" onclick="openAddCard()">+ Add Card</button>';
+  }
+  currentView = view;
+  if(view==='offers') renderOffers();
+  if(view==='cards') renderCards();
+  if(view==='checkout') renderWatchlist();
+  if(view==='savings') renderSavings();
+  if(view==='settings') loadSettingsUI();
+}
+
+// ═══════════════════════════════════════════════════════════
+// OFFERS VIEW
+// ═══════════════════════════════════════════════════════════
+let activeFilter = 'all';
+function expiryClass(d){ if(d===null)return''; if(d<=3)return'urgent'; if(d<=7)return'soon'; return''; }
+function expiryText(d){ if(d===null)return''; if(d<0)return'Expired'; if(d===0)return'Expires today'; if(d===1)return'1 day left'; return d+' days left'; }
+
+function buildTile(group){
+  const best=group.offers.sort((a,b)=>(b.max_discount||0)-(a.max_discount||0))[0];
+  const d=daysLeft(best.valid_until);
+  const ec=expiryClass(d); const ac=expiryClass(d);
+  const tile=document.createElement('div'); tile.className='tile';
+  tile.innerHTML=`<div class="tile-accent ${ac}"></div><div class="tile-merchant">${group.merchant_name}</div><div class="tile-sub">${group.offers.length} card${group.offers.length>1?'s':''}</div><div class="tile-badge">${best.offer_title||''}</div>${d!==null?`<div class="tile-expiry ${ec}">${expiryText(d)}</div>`:''}`;
+  tile.addEventListener('click',()=>openDetail(group));
+  return tile;
+}
+
+function renderOffers(){
+  const q=document.getElementById('searchInput').value.trim();
+  const warnDays=getSettings().expiry_warning_days||7;
+  let offers;
+  if(q) offers=searchOffers(q);
+  else if(activeFilter==='expiring') offers=getExpiringOffers(warnDays);
+  else if(activeFilter==='new') offers=getNewOffers(3);
+  else offers=filterOffers(activeFilter);
+
+  const mainGrid=document.getElementById('mainGrid');
+  const emptyOffers=document.getElementById('emptyOffers');
+  const expiringSection=document.getElementById('expiringSection');
+  const mainLabel=document.getElementById('mainLabel');
+
+  if(activeFilter==='all'&&!q){
+    const exp=getExpiringOffers(warnDays);
+    if(exp.length){ expiringSection.classList.remove('hidden'); const eg=document.getElementById('expiringGrid'); eg.innerHTML=''; groupOffersByMerchant(exp).forEach(g=>eg.appendChild(buildTile(g))); }
+    else expiringSection.classList.add('hidden');
+    mainLabel.textContent='All Offers';
+  } else {
+    expiringSection.classList.add('hidden');
+    mainLabel.textContent=activeFilter==='expiring'?'⏰ Expiring Soon':activeFilter==='new'?'🆕 New Offers':activeFilter!=='all'?activeFilter:q?`Results for "${q}"`:'All Offers';
+  }
+  mainGrid.innerHTML='';
+  const groups=groupOffersByMerchant(offers);
+  groups.forEach(g=>mainGrid.appendChild(buildTile(g)));
+  emptyOffers.classList.toggle('hidden', groups.length>0);
+}
+
+document.getElementById('chipRow').addEventListener('click',e=>{
+  const chip=e.target.closest('.chip'); if(!chip)return;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  chip.classList.add('active'); activeFilter=chip.dataset.cat;
+  document.getElementById('searchInput').value='';
+  renderOffers();
+});
+
+// Offer detail modal
+function openDetail(group){
+  const cards=getCards();
+  const offers=group.offers.sort((a,b)=>(b.max_discount||0)-(a.max_discount||0));
+  const sym=currencySymbol();
+  document.getElementById('detailMerchant').textContent=group.merchant_name;
+  const items=document.getElementById('detailItems'); items.innerHTML='';
+  offers.forEach((offer,idx)=>{
+    const card=cards.find(c=>c.id===offer.card_id)||{};
+    const cardLabel=card.cardholder_name?`${card.cardholder_name}'s ${card.card_name}`:card.card_name||'Unknown Card';
+    const d=daysLeft(offer.valid_until); const ec=expiryClass(d);
+    const div=document.createElement('div'); div.className='offer-detail-item';
+    div.innerHTML=`${idx===0?'<div class="offer-best-badge">⭐ Best Deal</div>':''}<div style="font-size:.82rem;color:var(--text-2);margin-bottom:2px">${cardLabel}</div><div class="offer-title-text">${offer.offer_title||''}</div><div class="offer-meta">${offer.min_spend?`Min: ${sym}${offer.min_spend}`:''}${offer.min_spend&&offer.valid_until?' · ':''}${offer.valid_until?`Expires: ${offer.valid_until}`:''}${d!==null?` <span class="tile-expiry ${ec}">(${expiryText(d)})</span>`:''}</div>${offer.offer_code?`<div class="offer-code" onclick="copyCode('${offer.offer_code}')">📋 ${offer.offer_code} <span style="font-size:.7rem;color:var(--text-3)">tap to copy</span></div>`:''}<div class="offer-terms" id="terms_${offer.id}" style="display:none">${offer.offer_details||''}</div><div class="offer-detail-actions">${offer.offer_details?`<button class="btn btn-outline btn-sm" onclick="toggleTerms('${offer.id}')">Full terms ▼</button>`:''}<button class="btn btn-primary btn-sm" onclick="startMarkUsed('${offer.id}')">Mark as Used</button><button class="btn btn-outline btn-sm" onclick="removeOfferById('${offer.id}')">🗑 Remove</button></div>`;
+    items.appendChild(div);
+  });
+  document.getElementById('detailOverlay').classList.remove('hidden');
+}
+function toggleTerms(id){ const el=document.getElementById('terms_'+id); if(el)el.style.display=el.style.display==='none'?'block':'none'; }
+function copyCode(code){ navigator.clipboard.writeText(code).then(()=>showToast('Code copied: '+code)); }
+function removeOfferById(id){ if(!confirm('Remove this offer?'))return; deleteOffer(id); closeModal('detailOverlay'); renderOffers(); showToast('Offer removed.'); }
+
+let pendingUsedOfferId=null;
+function startMarkUsed(id){ pendingUsedOfferId=id; document.getElementById('usedAmount').value=''; document.getElementById('usedOverlay').classList.remove('hidden'); }
+function confirmUsed(){ if(!pendingUsedOfferId)return; const amt=parseFloat(document.getElementById('usedAmount').value)||0; markOfferUsed(pendingUsedOfferId,amt); closeModal('usedOverlay'); closeModal('detailOverlay'); renderOffers(); showToast(amt?`✅ Saved ${currencySymbol()}${amt}!`:'✅ Offer marked as used.'); pendingUsedOfferId=null; }
+
+// Add Offer modal
+function openAddOffer(){
+  const cards=getCards();
+  if(!cards.length){ showToast('Add a card first in the Cards tab.'); switchView('cards'); return; }
+  const sel=document.getElementById('ofCard'); sel.innerHTML='<option value="">— Select your card —</option>';
+  cards.forEach(c=>{ const label=c.cardholder_name?`${c.cardholder_name}'s ${c.card_name} (••••${c.last_four||''})` : `${c.card_name} (••••${c.last_four||''})`; sel.innerHTML+=`<option value="${c.id}">${label}</option>`; });
+  document.getElementById('addOfferOverlay').classList.remove('hidden');
+}
+function saveOffer(){
+  const merchant=document.getElementById('ofMerchant').value.trim();
+  const cardId=document.getElementById('ofCard').value;
+  const title=document.getElementById('ofTitle').value.trim();
+  if(!merchant||!cardId||!title){ showToast('Fill Merchant, Card, and Offer Headline.'); return; }
+  addOffer({id:genId('offer'),card_id:cardId,merchant_name:merchant,category:document.getElementById('ofCategory').value||'Other',offer_title:title,offer_details:document.getElementById('ofDetails').value.trim(),offer_code:document.getElementById('ofCode').value.trim(),min_spend:parseFloat(document.getElementById('ofMinSpend').value)||null,max_discount:parseFloat(document.getElementById('ofMaxDiscount').value)||null,valid_from:document.getElementById('ofFrom').value||null,valid_until:document.getElementById('ofUntil').value||null,is_active:true,added_at:today()});
+  closeModal('addOfferOverlay');
+  ['ofMerchant','ofTitle','ofDetails','ofCode','ofMinSpend','ofMaxDiscount','ofFrom','ofUntil'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('ofCategory').value='';
+  renderOffers();
+  showToast('✅ Offer added!');
+}
+
+// ═══════════════════════════════════════════════════════════
+// CARDS VIEW
+// ═══════════════════════════════════════════════════════════
+const KNOWN_CARDS=[
+  {bank_name:'HDFC',card_name:'HDFC Regalia',card_network:'Visa'},{bank_name:'HDFC',card_name:'HDFC Millennia',card_network:'Mastercard'},{bank_name:'HDFC',card_name:'HDFC MoneyBack+',card_network:'Mastercard'},{bank_name:'HDFC',card_name:'HDFC Diners Club Black',card_network:'Diners'},{bank_name:'HDFC',card_name:'HDFC Infinia',card_network:'Visa'},{bank_name:'HDFC',card_name:'HDFC Swiggy',card_network:'Visa'},
+  {bank_name:'Axis',card_name:'Axis Flipkart',card_network:'Visa'},{bank_name:'Axis',card_name:'Axis ACE',card_network:'Visa'},{bank_name:'Axis',card_name:'Axis Magnus',card_network:'Visa'},{bank_name:'Axis',card_name:'Axis MyZone',card_network:'Visa'},{bank_name:'Axis',card_name:'Axis Vistara',card_network:'Visa'},
+  {bank_name:'SBI',card_name:'SBI SimplyCLICK',card_network:'Visa'},{bank_name:'SBI',card_name:'SBI SimplySAVE',card_network:'Visa'},{bank_name:'SBI',card_name:'SBI Cashback',card_network:'Visa'},{bank_name:'SBI',card_name:'SBI BPCL Octane',card_network:'Visa'},
+  {bank_name:'ICICI',card_name:'ICICI Amazon Pay',card_network:'Visa'},{bank_name:'ICICI',card_name:'ICICI Sapphiro',card_network:'Visa'},{bank_name:'ICICI',card_name:'ICICI Coral',card_network:'Visa'},{bank_name:'ICICI',card_name:'ICICI Rubyx',card_network:'Mastercard'},{bank_name:'ICICI',card_name:'ICICI MakeMyTrip Signature',card_network:'Mastercard'},
+  {bank_name:'Kotak',card_name:'Kotak 811',card_network:'Visa'},{bank_name:'Kotak',card_name:'Kotak Myntra',card_network:'Visa'},{bank_name:'Kotak',card_name:'Kotak Zen Signature',card_network:'Mastercard'},
+  {bank_name:'IndusInd',card_name:'IndusInd Nexxt',card_network:'Visa'},{bank_name:'IndusInd',card_name:'IndusInd Aura Edge',card_network:'Visa'},
+  {bank_name:'RBL',card_name:'RBL Zomato Edition',card_network:'Mastercard'},{bank_name:'RBL',card_name:'RBL Shoprite',card_network:'Mastercard'},
+  {bank_name:'Yes Bank',card_name:'Yes Marquee',card_network:'Mastercard'},{bank_name:'Yes Bank',card_name:'Yes First Exclusive',card_network:'Visa'},
+  {bank_name:'Standard Chartered',card_name:'SC EaseMyTrip',card_network:'Visa'},{bank_name:'Standard Chartered',card_name:'SC Smart',card_network:'Mastercard'},
+  {bank_name:'Amex',card_name:'Amex Gold Charge',card_network:'Amex'},{bank_name:'Amex',card_name:'Amex Platinum Travel',card_network:'Amex'},
+  {bank_name:'HSBC',card_name:'HSBC Live+',card_network:'Visa'},{bank_name:'AU Bank',card_name:'AU Zenith',card_network:'Visa'},{bank_name:'Federal',card_name:'Federal Celesta',card_network:'Visa'},
+];
+
+let selectedKnownCard=null, cardMode='select';
+function bankInitials(n){ return(n||'').split(' ').map(w=>w[0]).join('').slice(0,3).toUpperCase(); }
+
+function renderCards(){
+  const cards=getCards(); const list=document.getElementById('cardList'); const empty=document.getElementById('emptyCards');
+  list.innerHTML='';
+  if(!cards.length){ empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  cards.forEach(card=>{
+    const holderLabel=card.cardholder_name?`<div class="card-holder">👤 ${card.cardholder_name}</div>`:'';
+    const row=document.createElement('div'); row.className='card-row';
+    row.innerHTML=`<div class="card-bank-logo">${bankInitials(card.bank_name)}</div><div class="card-info"><div class="card-name">${card.card_name}</div><div class="card-meta">${card.last_four?`••••${card.last_four}`:''}${card.last_four&&card.card_network?' · ':''}${card.card_network||''}${card.annual_fee?` · Fee: ₹${card.annual_fee}`:''}</div>${holderLabel}</div><button class="card-delete" onclick="removeCard('${card.id}')">🗑</button>`;
+    list.appendChild(row);
+  });
+}
+function removeCard(id){ if(!confirm('Remove this card and all its offers?'))return; deleteCard(id); renderCards(); showToast('Card removed.'); }
+
+function openAddCard(){ selectedKnownCard=null; document.getElementById('cardSearchInput').value=''; document.getElementById('cardLast4').value=''; document.getElementById('cardFee').value=''; document.getElementById('cardHolder').value=''; setCardMode('select'); filterKnownCards(); document.getElementById('addCardOverlay').classList.remove('hidden'); }
+function setCardMode(mode){ cardMode=mode; document.getElementById('modeSelect').style.display=mode==='select'?'block':'none'; document.getElementById('modeManual').style.display=mode==='manual'?'block':'none'; document.getElementById('pillSelect').classList.toggle('active',mode==='select'); document.getElementById('pillManual').classList.toggle('active',mode==='manual'); }
+function filterKnownCards(){
+  const q=document.getElementById('cardSearchInput').value.toLowerCase();
+  const listEl=document.getElementById('knownCardList');
+  const filtered=KNOWN_CARDS.filter(c=>c.card_name.toLowerCase().includes(q)||c.bank_name.toLowerCase().includes(q));
+  listEl.innerHTML=filtered.length?filtered.map(c=>`<div style="padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--border);font-size:.88rem" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''" onclick='selectKnown(${JSON.stringify(c)})'><strong>${c.card_name}</strong> <span style="color:var(--text-3)">${c.card_network}</span></div>`).join(''):'<div style="padding:12px;color:var(--text-3);font-size:.85rem">No match — try "Enter manually".</div>';
+}
+function selectKnown(card){ selectedKnownCard=card; document.getElementById('cardSearchInput').value=card.card_name; document.getElementById('knownCardList').innerHTML=`<div style="padding:10px 12px;background:var(--surface2);border-radius:var(--radius-sm);font-size:.88rem">✅ Selected: <strong>${card.card_name}</strong> (${card.bank_name})</div>`; }
+function saveCard(){
+  let bank,name,network;
+  if(cardMode==='select'){ if(!selectedKnownCard){showToast('Select a card from the list.');return;} bank=selectedKnownCard.bank_name; name=selectedKnownCard.card_name; network=selectedKnownCard.card_network; }
+  else{ bank=document.getElementById('manBank').value.trim(); name=document.getElementById('manCardName').value.trim(); network=document.getElementById('manNetwork').value; if(!bank||!name){showToast('Enter Bank and Card name.');return;} }
+  const last4=document.getElementById('cardLast4').value.trim();
+  const fee=parseFloat(document.getElementById('cardFee').value)||null;
+  const holder=document.getElementById('cardHolder').value.trim();
+  addCard({id:genId('card'),bank_name:bank,card_name:name,card_network:network,last_four:last4||null,annual_fee:fee,cardholder_name:holder||null,added_at:today()});
+  closeModal('addCardOverlay');
+  renderCards();
+  showToast(`✅ ${holder?holder+"'s ":''}${name} added!`);
+}
+
+// ═══════════════════════════════════════════════════════════
+// CHECKOUT VIEW
+// ═══════════════════════════════════════════════════════════
+function runCheckout(){
+  const q=document.getElementById('checkoutSearch').value.trim();
+  const resultEl=document.getElementById('checkoutResult');
+  if(!q){resultEl.innerHTML='';return;}
+  const sym=currencySymbol(); const mn=q.toLowerCase(); const cards=getCards();
+  const allOffers=getActiveOffers().filter(o=>o.merchant_name.toLowerCase().includes(mn));
+  if(!allOffers.length){ resultEl.innerHTML=`<div class="checkout-result" style="text-align:center;color:var(--text-2)"><div style="font-size:2rem;margin-bottom:8px">🔍</div><div style="font-weight:600">No offers found for "<em>${q}</em>"</div><div style="font-size:.82rem;margin-top:6px">Add an offer for this merchant on the Offers tab.</div></div>`; return; }
+  const sorted=[...allOffers].sort((a,b)=>(b.max_discount||0)-(a.max_discount||0));
+  const best=sorted[0]; const bestCard=cards.find(c=>c.id===best.card_id)||{};
+  const bestLabel=bestCard.cardholder_name?`${bestCard.cardholder_name}'s ${bestCard.card_name}`:bestCard.card_name||'Unknown';
+  const others=sorted.slice(1).map(o=>{ const c=cards.find(cc=>cc.id===o.card_id)||{}; const l=c.cardholder_name?`${c.cardholder_name}'s ${c.card_name}`:c.card_name||'Unknown'; return`<div class="checkout-other-row"><span>${l}</span><span>${o.offer_title||''}</span></div>`; }).join('');
+  const d=daysLeft(best.valid_until);
+  resultEl.innerHTML=`<div class="checkout-result"><div class="checkout-best-label">✅ Best card for ${q}</div><div class="checkout-card-name">${bestLabel}</div><div style="font-size:.95rem;margin-bottom:4px">${best.offer_title||''}</div><div style="font-size:.82rem;color:var(--text-2)">${best.min_spend?`Min: ${sym}${best.min_spend}`:''}${best.valid_until?` · Expires: ${best.valid_until}`:''}</div>${best.offer_code?`<div style="margin-top:8px"><span style="background:var(--surface2);padding:4px 10px;border-radius:6px;font-weight:600;font-size:.85rem;cursor:pointer" onclick="copyCode('${best.offer_code}')">📋 ${best.offer_code}</span></div>`:''} ${others?`<div class="checkout-others"><div style="font-size:.75rem;color:var(--text-3);margin-bottom:6px">Other options</div>${others}</div>`:''}</div>`;
+}
+function openWatchModal(){ document.getElementById('watchInput').value=''; document.getElementById('watchModal').classList.remove('hidden'); }
+function saveWatch(){ const name=document.getElementById('watchInput').value.trim(); if(!name)return; addToWatchlist(name); closeModal('watchModal'); renderWatchlist(); showToast(`📌 ${name} added.`); }
+function renderWatchlist(){
+  const w=getWatchlist(); const el=document.getElementById('watchlistEl'); const empty=document.getElementById('emptyWatch');
+  el.innerHTML='';
+  if(!w.length){empty.classList.remove('hidden');return;}
+  empty.classList.add('hidden');
+  w.forEach(item=>{ const div=document.createElement('div'); div.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)'; div.innerHTML=`<span>📌</span><span style="flex:1;font-weight:500">${item.merchant_name}</span><button onclick="quickCheckout('${item.merchant_name}')" class="btn btn-outline btn-sm">Check</button><button onclick="removeWatch('${item.id}')" class="card-delete">🗑</button>`; el.appendChild(div); });
+}
+function quickCheckout(name){ document.getElementById('checkoutSearch').value=name; runCheckout(); window.scrollTo({top:0,behavior:'smooth'}); }
+function removeWatch(id){ removeFromWatchlist(id); renderWatchlist(); }
+
+// ═══════════════════════════════════════════════════════════
+// SAVINGS VIEW
+// ═══════════════════════════════════════════════════════════
+function renderSavings(){
+  const sym=currencySymbol();
+  function fmt(n){return sym+n.toLocaleString('en-IN');}
+  document.getElementById('statMonth').textContent=fmt(getTotalSavings('month'));
+  document.getElementById('statYear').textContent=fmt(getTotalSavings('year'));
+  // bar chart
+  const byMonth=getSavingsByMonth(); const barChart=document.getElementById('barChart'); barChart.innerHTML='';
+  const months=[]; for(let i=5;i>=0;i--){const d=new Date();d.setMonth(d.getMonth()-i);const key=d.toISOString().slice(0,7);months.push({key,label:d.toLocaleString('default',{month:'short'}),val:byMonth[key]||0});}
+  const maxVal=Math.max(...months.map(m=>m.val),1);
+  months.forEach(m=>{const pct=Math.round(m.val/maxVal*100);const col=document.createElement('div');col.className='bar-col';col.innerHTML=`<div class="bar" style="height:${pct}%" title="${fmt(m.val)}"></div><div class="bar-label">${m.label}</div>`;barChart.appendChild(col);});
+  // ROI
+  const cards=getCards(); const redemptions=getRedemptions();
+  const roiList=document.getElementById('roiList'); const emptyRoi=document.getElementById('emptyRoi'); roiList.innerHTML='';
+  if(!cards.length){emptyRoi.classList.remove('hidden');}else{emptyRoi.classList.add('hidden');cards.forEach(card=>{const saved=redemptions.filter(r=>r.card_id===card.id).reduce((s,r)=>s+(r.amount_saved||0),0);const fee=card.annual_fee||0;const worth=saved>=fee;const holderLabel=card.cardholder_name?`<span style="font-size:.72rem;color:var(--teal);font-weight:600">👤 ${card.cardholder_name}</span>`:'';const div=document.createElement('div');div.className='roi-row';div.innerHTML=`<div class="roi-info"><div class="roi-name">${card.card_name} ${holderLabel}</div><div class="roi-meta">${fee?`Fee: ${fmt(fee)} · `:''}Saved: ${fmt(saved)}</div>${fee?`<div style="margin-top:4px"><div style="height:6px;background:var(--border);border-radius:3px;overflow:hidden;max-width:200px"><div style="height:100%;width:${Math.min(100,Math.round(saved/fee*100))}%;background:${worth?'var(--success)':'var(--warn)'};border-radius:3px"></div></div><div style="font-size:.7rem;color:var(--text-3);margin-top:2px">${Math.round(saved/fee*100)}% of fee recovered</div></div>`:''}</div><div style="font-size:1.2rem">${worth?'✅':'⚠️'}</div>`;roiList.appendChild(div);});}
+  // redemptions
+  const redeemList=document.getElementById('redeemList'); const emptyRedeem=document.getElementById('emptyRedeem');
+  const recent=[...redemptions].sort((a,b)=>b.redeemed_at.localeCompare(a.redeemed_at)).slice(0,20); redeemList.innerHTML='';
+  if(!recent.length){emptyRedeem.classList.remove('hidden');}else{emptyRedeem.classList.add('hidden');recent.forEach(r=>{const card=cards.find(c=>c.id===r.card_id)||{};const cardLabel=card.cardholder_name?`${card.cardholder_name}'s ${card.card_name}`:card.card_name||'Unknown';const div=document.createElement('div');div.className='redeem-row';div.innerHTML=`<div class="redeem-dot"></div><div class="redeem-info"><div class="redeem-merchant">${r.merchant_name}</div><div class="redeem-card">${cardLabel} · ${r.redeemed_at}</div></div>${r.amount_saved?`<div class="redeem-amount">+${fmt(r.amount_saved)}</div>`:''}`; redeemList.appendChild(div);});}
+}
+
+// ═══════════════════════════════════════════════════════════
+// SETTINGS VIEW
+// ═══════════════════════════════════════════════════════════
+function loadSettingsUI(){
+  const s=getSettings();
+  document.getElementById('darkToggle').checked=s.theme==='dark';
+  document.getElementById('currencySelect').value=s.currency||'INR';
+  document.getElementById('expiryDays').value=s.expiry_warning_days||7;
+  if(s.github_token&&s.gist_id) showConnected(s); else showDisconnected();
+}
+function showConnected(s){ document.getElementById('syncStatus').className='sync-status ok'; document.getElementById('syncStatusText').textContent=`Connected · Last synced: ${formatLastSynced(s.last_synced)}`; document.getElementById('githubToken').value='••••••••••••••••'; document.getElementById('connectBtn').classList.add('hidden'); document.getElementById('disconnectBtn').classList.remove('hidden'); document.getElementById('syncNowBtn').classList.remove('hidden'); }
+function showDisconnected(){ document.getElementById('syncStatus').className='sync-status off'; document.getElementById('syncStatusText').textContent='Not connected'; document.getElementById('githubToken').value=''; document.getElementById('connectBtn').classList.remove('hidden'); document.getElementById('disconnectBtn').classList.add('hidden'); document.getElementById('syncNowBtn').classList.add('hidden'); }
+function savePref(){ const s=getSettings(); s.currency=document.getElementById('currencySelect').value; s.expiry_warning_days=parseInt(document.getElementById('expiryDays').value)||7; saveSettings(s); showToast('Settings saved.'); }
+async function connectGH(){ const token=document.getElementById('githubToken').value.trim(); if(!token||token.startsWith('•')){showToast('Enter your GitHub token.');return;} document.getElementById('connectBtn').textContent='Connecting…'; const result=await connectGitHub(token); document.getElementById('connectBtn').textContent='Connect'; if(result.success){showConnected(getSettings());showToast('✅ Connected to GitHub!');}else{showToast('❌ Failed: '+(result.error||'Invalid token'));} }
+function disconnectGH(){ if(!confirm('Disconnect GitHub sync? Local data stays safe.'))return; const s=getSettings(); s.github_token=''; s.gist_id=''; s.last_synced=null; saveSettings(s); showDisconnected(); showToast('Disconnected.'); }
+async function syncNow(){ document.getElementById('syncNowBtn').textContent='Syncing…'; await syncFromGist(); await syncToGist(); document.getElementById('syncNowBtn').textContent='Sync Now'; showConnected(getSettings()); showToast('✅ Synced!'); }
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+applyTheme();
+switchView('offers');
+(async()=>{
+  const s=getSettings();
+  if(s.github_token&&s.gist_id){ await syncFromGist(); renderOffers(); }
+})();
+</script>
+</body>
+</html>
